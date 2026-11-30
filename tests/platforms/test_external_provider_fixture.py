@@ -19,6 +19,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.helpers.paths import REPO_ROOT
+
 _PROVIDER_MODULE = '''\
 # SPDX-License-Identifier: Apache-2.0
 """Host-only vllm-gr provider used by tests. Not a production backend."""
@@ -182,7 +184,7 @@ assert provider.check_environment() == {"backend": "host_only"}
 print("ok")
 """,
         site_packages=site_packages,
-        project_root=Path(__file__).resolve().parents[2],
+        project_root=REPO_ROOT,
         device_type="cpu",
     )
 
@@ -201,8 +203,6 @@ def test_installed_legacy_provider_is_adapted_only_for_fixed_identities(
         backend_id="cuda",
         source=_LEGACY_PROVIDER_MODULE,
     )
-    root = Path(__file__).resolve().parents[2]
-
     accepted = _run(
         """
 import os
@@ -217,7 +217,7 @@ assert provider.check_environment() == {"backend": "legacy"}
 print("ok")
 """,
         site_packages=site_packages,
-        project_root=root,
+        project_root=REPO_ROOT,
         device_type="cuda",
     )
     assert accepted.returncode == 0, accepted.stdout + accepted.stderr
@@ -239,7 +239,7 @@ except DuplicateBackendRegistrationError as error:
     print("conflicted")
 """,
         site_packages=site_packages,
-        project_root=root,
+        project_root=REPO_ROOT,
         device_type="cpu",
     )
     assert conflicted.returncode == 0, conflicted.stdout + conflicted.stderr
@@ -275,7 +275,7 @@ except DuplicateBackendRegistrationError as error:
     print("reported")
 """,
         site_packages=site_packages,
-        project_root=Path(__file__).resolve().parents[2],
+        project_root=REPO_ROOT,
         device_type="cuda",
     )
 
@@ -384,7 +384,7 @@ else:
     raise AssertionError("plan API v1 provider was registered")
 """,
             site_packages=site_packages,
-            project_root=Path(__file__).resolve().parents[2],
+            project_root=REPO_ROOT,
         )
         assert result.returncode == 0, result.stdout + result.stderr
         return
@@ -476,7 +476,7 @@ assert layer.impl.execution is not bad
 """
     result = subprocess.run(
         [sys.executable, "-c", f"import sys; sys.path.insert(0, {str(site_packages)!r})\n" + code],
-        cwd=Path(__file__).resolve().parents[2],
+        cwd=REPO_ROOT,
         capture_output=True,
         text=True,
         timeout=120,
@@ -586,6 +586,6 @@ assert not any(f"vllm_gr.v1.worker.{name}" in sys.modules for name in
                ("cuda.v1.gpu_model_runner_patch", "cuda.v2.gpu_model_runner_v2_patch", "npu.npu_model_runner_patch"))
 """,
         site_packages=site_packages,
-        project_root=Path(__file__).resolve().parents[2],
+        project_root=REPO_ROOT,
     )
     assert result.returncode == 0, result.stdout + result.stderr
