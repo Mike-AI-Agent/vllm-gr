@@ -23,7 +23,7 @@ contributing/PRE_COMMIT.md:
 contributing/ci/benchmark-policy-approvals.md:
   page: contributing/ci/benchmark_acceptance.md
   sections:
-    contributing/ci/benchmark_acceptance.md#policy-selection: [benchmark-policy-in-ci]
+    contributing/ci/benchmark_acceptance.md#benchmark-gates: [benchmark-policy-in-ci]
     contributing/ci/benchmark_acceptance.md#local-validation: [local-validation-and-jenkins]
 contributing/documentation.md:
   page: contributing/docs_guide.md
@@ -52,22 +52,22 @@ design/main-arch.md:
     design/architecture_overview.md#platform-execution: [configuration-and-backend-selection]
     design/index.md#feature-design: [feature-map]
     design/module/platform_backend.md: [platform-backend-contract, scope]
-    design/module/platform_backend.md#engine-plans: [lifecycle-and-process-model, engine-plans-and-service-binding]
-    design/module/platform_backend.md#platform-selection: [platform-identity-and-deterministic-selection, external-provider-entry-points, current-built-in-mappings]
-    design/module/platform_backend.md#plugin-startup: [lazy-import-boundary]
-    design/module/platform_backend.md#migrating-from-the-provider-api: [provider-contract, provider-api-versions, regression-after-removing-the-built-in-npu-provider]
+    design/module/platform_backend.md#configuration-and-ownership: [lifecycle-and-process-model, engine-plans-and-service-binding]
+    design/module/platform_backend.md#discovery: [platform-identity-and-deterministic-selection, external-provider-entry-points, current-built-in-mappings, lazy-import-boundary]
+    design/module/platform_backend.md#external-platforms: [provider-contract, provider-api-versions, regression-after-removing-the-built-in-npu-provider]
     design/module/runtime_patches.md: [modelrunner-patch-hooks]
     design/index.md#decode-attention: [beam-attention-execution]
 design/module/platform_backend.md:
   sections:
-    design/module/platform_backend.md#platform-selection: [registration-and-activation]
-    design/module/platform_backend.md#migrating-from-the-provider-api: [provider-contract, compatibility-provider-contract]
-    design/module/platform_backend.md#adding-an-in-tree-platform: [validation, source-map]
+    design/module/platform_backend.md#discovery: [registration-and-activation, plugin-startup]
+    design/module/platform_backend.md#configuration-and-ownership: [engine-plans]
+    design/module/platform_backend.md#external-platforms: [provider-contract, compatibility-provider-contract]
+    design/module/platform_backend.md#platform-classes: [validation, source-map]
 features/README.md:
   page: user_guide/feature_compatibility.md
   sections:
     user_guide/feature_compatibility.md#support-matrix: [generation-and-constraints, execution-and-memory, serving-and-operations]
-    design/module/platform_backend.md#platform-selection: [backend-selection]
+    design/module/platform_backend.md#discovery: [backend-selection]
 features/attention.md:
   page: user_guide/feature_compatibility.md
   sections:
@@ -189,7 +189,8 @@ usage/benchmarks/parent_score_gate.md:
   page: contributing/ci/benchmark_acceptance.md
   sections:
     contributing/ci/benchmark_acceptance.md#npu-video-100: [video-100-accuracy-gate, effective-checks, interpretation]
-    contributing/ci/benchmark_acceptance.md#policy-selection: [scope-and-policy-selection, policy-revision]
+    contributing/ci/benchmark_acceptance.md#benchmark-gates: [scope-and-policy-selection]
+    contributing/ci/benchmark_acceptance.md#changing-a-policy: [policy-revision]
     contributing/ci/benchmark_acceptance.md#local-validation: [validation-without-accelerator-inference]
 usage/benchmarks/throughput.md:
   page: benchmarking/throughput.md
