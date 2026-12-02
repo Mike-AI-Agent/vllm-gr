@@ -50,13 +50,13 @@ def _load_hook() -> Any:
     only need ``ConfigurationError`` and ``File``, which this stub supplies.
     """
 
-    exceptions = types.ModuleType("mkdocs.exceptions")
+    exceptions: Any = types.ModuleType("mkdocs.exceptions")
     exceptions.ConfigurationError = FakeConfigurationError
-    files = types.ModuleType("mkdocs.structure.files")
+    files: Any = types.ModuleType("mkdocs.structure.files")
     files.File = FakeFile
-    structure = types.ModuleType("mkdocs.structure")
+    structure: Any = types.ModuleType("mkdocs.structure")
     structure.files = files
-    mkdocs = types.ModuleType("mkdocs")
+    mkdocs: Any = types.ModuleType("mkdocs")
     mkdocs.exceptions = exceptions
     mkdocs.structure = structure
 
