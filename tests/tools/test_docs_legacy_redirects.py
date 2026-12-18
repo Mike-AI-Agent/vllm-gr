@@ -369,20 +369,28 @@ def test_live_page_registers_hashchange_without_moved_fallback(tmp_path: Path) -
     assert "else location.replace(" not in html
 
 
-def test_dirty_build_does_not_duplicate_live_script(tmp_path: Path) -> None:
+def test_dirty_build_replaces_live_script_without_duplicating(tmp_path: Path) -> None:
     config = _config(tmp_path)
     hook = _load_hook()
     live = _write_page(config, "live.md", {"kept"})
-    target = _write_page(config, "target.md", {"current"})
+    target = _write_page(config, "target.md", {"current", "next"})
     hook.pages = {"live.md": live, "target.md": target}
     hook.redirects = {"live.md": {"sections": {"target.md#current": ["retired"]}}}
 
     hook.on_post_build(config)
+    html = _read_page(config, "live.md")
+    assert html.count('<script id="legacy-section-redirects">') == 1
+    assert html.count('"retired": "../target/#current"') == 1
+
+    # A later build reuses the rendered page; the stale alias in the existing
+    # script must be replaced rather than left behind or duplicated.
+    hook.redirects = {"live.md": {"sections": {"target.md#next": ["relocated"]}}}
     hook.on_post_build(config)
 
     html = _read_page(config, "live.md")
     assert html.count('<script id="legacy-section-redirects">') == 1
-    assert html.count('"retired": "../target/#current"') == 1
+    assert html.count('"retired"') == 0
+    assert html.count('"relocated": "../target/#next"') == 1
     assert '<span id="kept"></span>' in html
 
 
