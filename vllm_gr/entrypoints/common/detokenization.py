@@ -95,7 +95,11 @@ def _rust_decode_verified(tokenizer, backend) -> bool:
     except TypeError:
         cached = None  # non-weakrefable tokenizer: do not cache, probe per call
     if cached is not None:
-        return cached
+        # A positive entry is only reusable while ``_decode`` is still the
+        # stock method; an instance override installed after the first call
+        # must invalidate it.
+        if not cached or _has_standard_decode(tokenizer):
+            return cached
 
     ok = False
     decoder = getattr(tokenizer, "added_tokens_decoder", None)
@@ -228,8 +232,9 @@ def fast_decode(tokenizer, token_ids: Sequence[int], skip_special_tokens: bool =
     # producing byte-identical output (same Rust decode + same
     # ``clean_up_tokenization_spaces`` default: ``_decode`` is invoked with
     # its ``clean_up_tokenization_spaces`` default of ``None``, matching the
-    # single-sequence branch of ``decode``).
-    if _fast_tokenizer(tokenizer):
+    # single-sequence branch of ``decode``).  Custom ``_decode`` overrides go
+    # through the public ``decode`` API so their call signature is respected.
+    if _fast_tokenizer(tokenizer) and _has_standard_decode(tokenizer):
         _decode = getattr(tokenizer, "_decode", None)
         if callable(_decode):
             return _decode(ids, skip_special_tokens=skip_special_tokens)
@@ -272,8 +277,10 @@ def fast_batch_decode(
     # ``None`` in ``_decode``'s signature, which resolves from
     # ``self.clean_up_tokenization_spaces`` — hard-coding ``False`` would
     # silently skip cleanup for tokenizers explicitly configured with
-    # ``clean_up_tokenization_spaces=True``.
-    if _fast_tokenizer(tokenizer):
+    # ``clean_up_tokenization_spaces=True``.  Custom ``_decode`` overrides go
+    # through the public ``batch_decode`` API so their call signature is
+    # respected.
+    if _fast_tokenizer(tokenizer) and _has_standard_decode(tokenizer):
         _decode = getattr(tokenizer, "_decode", None)
         if callable(_decode):
             return [_decode(seq, skip_special_tokens=skip_special_tokens) for seq in seqs]

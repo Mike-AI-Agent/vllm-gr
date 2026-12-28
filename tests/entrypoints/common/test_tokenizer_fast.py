@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from vllm_gr.entrypoints.common import detokenization
 from vllm_gr.entrypoints.common.detokenization import (
     _PROBE_DECODE_CALL_BUDGET,
     _rust_backend,
@@ -120,10 +121,10 @@ def test_special_tokens_use_verified_backend_with_explicit_flags(
     expected = tokenizer.batch_decode(sequences, skip_special_tokens=skip_special_tokens)
     assert _rust_decode_verified(tokenizer, backend) is True
 
-    def unexpected_wrapper(*args: object, **kwargs: object) -> str:
+    def unexpected_fallback(*args: object, **kwargs: object) -> bool:
         raise AssertionError("Compatible special-token tokenizer should use the raw backend")
 
-    monkeypatch.setattr(tokenizer, "_decode", unexpected_wrapper)
+    monkeypatch.setattr(detokenization, "_fast_tokenizer", unexpected_fallback)
     assert fast_batch_decode(tokenizer, sequences, skip_special_tokens) == expected
     assert [fast_decode(tokenizer, seq, skip_special_tokens) for seq in sequences] == expected
 
@@ -258,6 +259,61 @@ def test_ordinary_marker_pair_probe_disables_raw_path(
 
     monkeypatch.setattr(tokenizer, "decode", custom_decode)
     assert _rust_decode_verified(tokenizer, backend) is False
+
+
+@pytest.mark.l1  # type: ignore[misc]
+@pytest.mark.parametrize("skip_special_tokens", [False, True])  # type: ignore[misc]
+def test_keyword_only_custom_decoder_uses_public_decode(
+    skip_special_tokens: bool,
+) -> None:
+    from tokenizers import Tokenizer, models
+    from transformers import PreTrainedTokenizerFast
+
+    class KeywordOnlyTokenizer(PreTrainedTokenizerFast):  # type: ignore[misc]
+        def _decode(self, *, token_ids: int | list[int], **kwargs: object) -> str:
+            text = super()._decode(token_ids=token_ids, **kwargs)
+            assert isinstance(text, str)
+            return text
+
+    tokenizer = KeywordOnlyTokenizer(
+        tokenizer_object=Tokenizer(models.WordLevel({"hello": 0, "world": 1})),
+        clean_up_tokenization_spaces=False,
+    )
+    markers = ["<s_a_1>", "<s_b_2>"]
+    tokenizer.add_tokens(markers)
+    ids = [0, 1, *(tokenizer.convert_tokens_to_ids(marker) for marker in markers)]
+    expected = tokenizer.decode(ids, skip_special_tokens=skip_special_tokens)
+    assert expected == "hello world <s_a_1> <s_b_2>"
+    assert tokenizer.batch_decode([ids], skip_special_tokens=skip_special_tokens) == [expected]
+    assert _rust_decode_verified(tokenizer, _rust_backend(tokenizer)) is False
+    assert fast_decode(tokenizer, ids, skip_special_tokens) == expected
+    assert fast_batch_decode(tokenizer, [ids], skip_special_tokens) == [expected]
+
+
+@pytest.mark.l1  # type: ignore[misc]
+@pytest.mark.parametrize("skip_special_tokens", [False, True])  # type: ignore[misc]
+def test_runtime_decode_override_invalidates_positive_cache(
+    monkeypatch: pytest.MonkeyPatch, skip_special_tokens: bool
+) -> None:
+    tokenizer = _make_tokenizer(False)
+    markers = ["<|sid_begin|>", "<s_a_1>", "<s_b_2>", "<s_c_3>", "<|sid_end|>"]
+    tokenizer.add_special_tokens({"eos_token": "[EOS]"})
+    tokenizer.add_tokens(markers)
+    ids = [tokenizer.convert_tokens_to_ids(marker) for marker in markers]
+    assert fast_decode(tokenizer, [0]) == "hello"
+    original_decode = tokenizer._decode
+
+    def join_markers(*args: object, **kwargs: object) -> str:
+        text = original_decode(*args, **kwargs)
+        assert isinstance(text, str)
+        return text.replace("> <", "><")
+
+    monkeypatch.setattr(tokenizer, "_decode", join_markers)
+    expected = tokenizer.decode(ids, skip_special_tokens=skip_special_tokens)
+    assert expected == "".join(markers)
+    assert tokenizer.batch_decode([ids], skip_special_tokens=skip_special_tokens) == [expected]
+    assert fast_decode(tokenizer, ids, skip_special_tokens) == expected
+    assert fast_batch_decode(tokenizer, [ids], skip_special_tokens) == [expected]
 
 
 @pytest.mark.l1  # type: ignore[misc]
